@@ -14,10 +14,15 @@ BirdFacts._commPrefix = string.upper(addOnName)
 
 local IsInRaid, IsInGroup, IsGUIDInGroup, isOnline = IsInRaid, IsInGroup, IsGUIDInGroup, isOnline
 local IsInInstance, IsInGuild = IsInInstance, IsInGuild
-local IsInCombat = UnitAffectingCombat("player")
 local _G = _G
+local function IsInCombat()
+	return InCombatLockdown()
+end
 
 local SendChatMessage = function(message, chatType, languageID, target)
+	if IsInCombat() and not C_ChatInfo.InChatMessagingLockdown() then
+		return
+	end
 	C_ChatInfo.SendChatMessage(message, chatType, languageID, target)
 end
 
@@ -80,14 +85,14 @@ function BirdFacts:OutputFactTimer()
 		self:CancelTimer(self.timer)
 	end
 	self.timeInMinutes = self.db.profile.factTimer * 60
-	if self.db.profile.toggleTimer == true then
+	if self.db.profile.timerToggle == true then
 		self.timer = self:ScheduleRepeatingTimer("SlashCommand", self.timeInMinutes, "auto", "SlashCommand")
 	end
 end
 
 --register the events for chat messages, (Only for Raid and Party), and read the messages for the command "!bf", and then run the function BirdFacts:SlashCommand
 function BirdFacts:readChat(event, msg, _, _, _, sender)
-	if IsInCombat then
+	if IsInCombat() then
 		return
 	end
 	local msgLower = string.lower(msg)
@@ -308,11 +313,11 @@ function BirdFacts:SlashCommand(arg)
 	end
 
 	if msg == "opt" or msg == "options" then
-		if not IsInCombat then
+		if not IsInCombat() then
 			BirdFacts:OpenSettings()
 		end
 	elseif msg == "auto" then
-		if not IsInCombat then
+		if not IsInCombat() then
 			BirdFacts:SlashCommand(defaultAuto)
 		end
 	elseif not chatChannelDict[msg] then
